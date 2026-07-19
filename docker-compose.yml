@@ -1,0 +1,32 @@
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    # Host 9001 -> container 9000. Port 9000 is often taken by other local apps
+    # (e.g. a Spring Boot Actuator management port), so we expose SonarQube on 9001.
+    # If 9000 is free on your machine you can change this to "9000:9000".
+    ports:
+      - "9001:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    # SonarQube bundles Elasticsearch, which needs a high file-descriptor limit.
+    # (On Linux hosts you must also raise vm.max_map_count — see the setup docs.)
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    stop_grace_period: 1m
+    restart: unless-stopped
+
+# Named volumes are pinned to stable names (no compose project prefix) so an
+# existing `docker run` SonarQube instance with the same volumes is reused as-is,
+# and a fresh clone creates them on first `docker compose up`.
+volumes:
+  sonarqube_data:
+    name: sonarqube_data
+  sonarqube_extensions:
+    name: sonarqube_extensions
+  sonarqube_logs:
+    name: sonarqube_logs
